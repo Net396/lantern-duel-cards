@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Duel — a festival card duel of lantern spirits</title>
+<style>
+  /* ============ Lantern Duel: night-festival table ============ */
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: #0b1026; color: #f6ead2; overflow: hidden;
+  }
+  #sky {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(1100px 520px at 50% -12%, #35448f 0%, rgba(53,68,143,0) 60%),
+      radial-gradient(700px 420px at 88% 8%, rgba(255,166,88,.20), rgba(255,166,88,0) 65%),
+      radial-gradient(760px 460px at 8% 14%, rgba(96,200,255,.13), rgba(96,200,255,0) 65%),
+      linear-gradient(180deg, #101736 0%, #0b1026 46%, #160f2b 100%);
+  }
+  #embers { position: fixed; inset: 0; pointer-events: none; }
+  .stringlights { position: fixed; top: -6px; left: 0; right: 0; height: 92px; pointer-events: none; z-index: 3; }
+  #app { position: relative; z-index: 2; height: 100vh; display: flex; flex-direction: column; padding: 6px 14px 4px; }
+
+  /* ---------- hero bars ---------- */
+  .herobar { display: flex; align-items: center; gap: 14px; min-height: 50px; }
+  .portrait {
+    width: 48px; height: 48px; border-radius: 50%; flex: none; position: relative;
+    display: grid; place-items: center; font-size: 30px;
+    border: 3px solid #ffd98a; box-shadow: 0 0 18px rgba(255,190,90,.55), inset 0 0 14px rgba(0,0,0,.35);
+  }
+  .portrait svg { width: 43px; height: auto; display: block; }
+  .portrait.foe { background: radial-gradient(circle at 38% 32%, #ffb1c8, #c73e6d 58%, #6d1736); }
+  .portrait.you { background: radial-gradient(circle at 38% 32%, #ffe9a8, #f59b3c 58%, #8a4a12); }
+  .herobar .who { min-width: 168px; }
+  .herobar .name { font-size: 19px; font-weight: 800; letter-spacing: .4px; text-shadow: 0 2px 6px #000; }
+  .herobar .title { font-size: 11.5px; color: #cdbde8; letter-spacing: 1.6px; text-transform: uppercase; }
+  .lifewrap { display: flex; align-items: center; gap: 8px; }
+  .lifebar { width: 190px; height: 16px; border-radius: 9px; background: rgba(0,0,0,.55);
+    border: 1.5px solid rgba(255,217,138,.65); overflow: hidden; }
+  .lifefill { height: 100%; border-radius: 9px; transition: width .5s ease;
+    background: linear-gradient(90deg, #ff7847, #ffb347 55%, #ffe08a); }
+  .lifefill.foe { background: linear-gradient(90deg, #e5487c, #ff7aa2 60%, #ffc2d4); }
+  .lifenums { font-size: 17px; font-weight: 800; text-shadow: 0 2px 5px #000; min-width: 74px; }
+  .lifenums small { color: #cdbde8; font-weight: 600; }
+  .deckpile {
+    margin-left: auto; text-align: center; font-size: 11px; color: #cdbde8; letter-spacing: 1px;
+  }
+  .deckpile .pile {
+    width: 40px; height: 54px; margin: 0 auto 2px; border-radius: 6px;
+    background: repeating-linear-gradient(45deg, #2b2f63 0 6px, #23265a 6px 12px);
+    border: 2px solid #ffd98a; box-shadow: 3px 3px 0 rgba(0,0,0,.45), 0 0 12px rgba(255,200,110,.35);
+    display: grid; place-items: center; font-size: 19px; color: #ffd98a;
+  }
+
+  /* ---------- opponent hand (card backs) ---------- */
+  #foeHand { display: flex; justify-content: center; gap: 6px; height: 50px; margin-top: -4px; }
+  .back {
+    width: 38px; height: 52px; border-radius: 7px; flex: none;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255,214,140,.95) 0 9px, rgba(255,160,70,.55) 10px 17px, rgba(0,0,0,0) 18px),
+      repeating-linear-gradient(45deg, #31356e 0 7px, #262a5c 7px 14px);
+    border: 2px solid #ffd98a; box-shadow: 0 4px 10px rgba(0,0,0,.5);
+    transform-origin: 50% 130%;
+  }
+
+  /* ---------- boards ---------- */
+  .board {
+    flex: 1; min-height: 128px; margin: 3px 0; border-radius: 18px; position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 18px;
+    background:
+      radial-gradient(620px 190px at 50% 50%, rgba(255,190,100,.14), rgba(255,190,100,0) 70%),
+      linear-gradient(180deg, rgba(38,32,74,.82), rgba(24,20,52,.88));
+    border: 1.5px solid rgba(255,217,138,.28);
+    box-shadow: inset 0 0 42px rgba(0,0,0,.55);
+  }
+  .board .zonelabel {
+    position: absolute; left: 14px; top: 8px; font-size: 10.5px; letter-spacing: 2.4px;
+    color: rgba(205,189,232,.75); text-transform: uppercase;
+  }
+  .board .empty { color: rgba(205,189,232,.55); font-size: 14px; letter-spacing: 1px; font-style: italic; }
+
+  /* ---------- the divider: round, banner, log ticker ---------- */
+  #divider { display: flex; align-items: center; gap: 14px; min-height: 34px; padding: 0 6px; }
+  #roundBadge {
+    flex: none; font-weight: 800; font-size: 14px; letter-spacing: 1px; color: #2a1a05;
+    background: linear-gradient(180deg, #ffe6a3, #ffb347); border-radius: 999px; padding: 6px 16px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.5), 0 0 16px rgba(255,190,90,.45);
+  }
+  #banner {
+    flex: 1; text-align: center; font-size: 18.5px; font-weight: 700; letter-spacing: .3px;
+    text-shadow: 0 2px 8px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #banner .hl { color: #ffd98a; }
+  #comboTag {
+    flex: none; min-width: 168px; text-align: center; font-size: 13px; font-weight: 800; letter-spacing: .6px;
+    color: #ffe9b8; border: 1.5px dashed rgba(255,217,138,.55); border-radius: 999px; padding: 5px 12px;
+    background: rgba(90,50,10,.35);
+  }
+  #comboTag.lit { background: linear-gradient(90deg, #b35c12, #e8890c); color: #fff7e0;
+    border-style: solid; box-shadow: 0 0 18px rgba(255,160,60,.7); }
+
+  /* ---------- cards ---------- */
+  .card {
+    width: 118px; height: 164px; border-radius: 13px; flex: none; position: relative;
+    padding: 7px 8px 6px; cursor: pointer; color: #2a1c08;
+    border: 2.5px solid rgba(60,36,8,.85);
+    box-shadow: 0 8px 18px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.35);
+    transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+    display: flex; flex-direction: column;
+  }
+  .card.flame { background: linear-gradient(165deg, #ffe3b3, #ffb066 46%, #f2762e); }
+  .card.tide  { background: linear-gradient(165deg, #d8f4ff, #7fd0f2 46%, #2e7fc2); }
+  .card.leaf  { background: linear-gradient(165deg, #eaffd8, #a8e063 46%, #3f9e4d); }
+  .card.star  { background: linear-gradient(165deg, #fff6c9, #ffe066 46%, #e8a812); }
+  .card.moon  { background: linear-gradient(165deg, #efe4ff, #b79ced 46%, #6a4fc2); }
+  .card .cost {
+    position: absolute; top: -9px; left: -9px; width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #bfe9ff, #2e9be6 58%, #145a94);
+    border: 2.5px solid #eaf7ff; color: #fff; font-size: 19px; font-weight: 900;
+    display: grid; place-items: center; text-shadow: 0 1px 3px rgba(0,0,0,.6); z-index: 2;
+    box-shadow: 0 3px 8px rgba(0,0,0,.5);
+  }
+  .card .elem {
+    position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255,250,235,.94); border: 2px solid rgba(60,36,8,.7); z-index: 2;
+    display: grid; place-items: center;
+  }
+  .card .elem svg { width: 19px; height: 19px; }
+  .card .cname {
+    font-size: 13px; font-weight: 900; text-align: center; line-height: 1.1; min-height: 27px;
+    display: flex; align-items: center; justify-content: center; padding: 0 12px;
+    text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
+  .card .art {
+    height: 54px; border-radius: 9px; overflow: hidden; position: relative; flex: none;
+    border: 1.5px solid rgba(60,36,8,.55); box-shadow: inset 0 0 18px rgba(0,0,0,.35);
+  }
+  .card .art svg { width: 100%; height: 100%; display: block; }
+  .card .ctype { text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 1.6px;
+    text-transform: uppercase; color: rgba(42,28,8,.75); margin-top: 4px; }
+  .card .ctext { flex: 1; font-size: 10.8px; line-height: 1.28; text-align: center; padding: 2px 3px 0;
+    font-weight: 600; }
+  .card .ctext b { color: #7a2d05; }
+  .card .stats { display: flex; justify-content: space-between; align-items: flex-end; }
+  .card .atk, .card .hp {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 16px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.65);
+    border: 2.5px solid rgba(255,255,255,.9); box-shadow: 0 3px 7px rgba(0,0,0,.45);
+  }
+  .card .atk { background: radial-gradient(circle at 36% 30%, #ffc46b, #e8890c 60%, #9a5606); }
+  .card .hp  { background: radial-gradient(circle at 36% 30%, #ff9d9d, #d93b3b 60%, #8c1d1d); }
+  .card .hp.hurt { background: radial-gradient(circle at 36% 30%, #ff6b6b, #b91c1c 60%, #6d0f0f);
+    animation: hurtPulse .7s ease infinite alternate; }
+  @keyframes hurtPulse { from { transform: scale(1); } to { transform: scale(1.14); } }
+  .card .kw { display: flex; gap: 4px; justify-content: center; }
+  .card .kw span {
+    font-size: 9.5px; font-weight: 900; letter-spacing: .8px; text-transform: uppercase;
+    background: rgba(42,28,8,.82); color: #ffe9b8; border-radius: 999px; padding: 2px 8px;
+  }
+
+  /* board spirits are a touch smaller; hand cards fan along the bottom */
+  .board .card { width: 110px; height: 152px; }
+  .board .card .art { height: 46px; }
+  .board .card.sleepy { filter: saturate(.45) brightness(.78); }
+  .board .card.ready { box-shadow: 0 0 0 3px #ffd98a, 0 0 22px rgba(255,200,100,.85), 0 8px 18px rgba(0,0,0,.55); }
+  .board .card.selected { transform: translateY(-12px) scale(1.06);
+    box-shadow: 0 0 0 3.5px #fff2cf, 0 0 30px rgba(255,214,120,1), 0 14px 24px rgba(0,0,0,.6); z-index: 5; }
+  .board .card.targetable { animation: targetPulse .55s ease infinite alternate; cursor: crosshair; }
+  @keyframes targetPulse {
+    from { box-shadow: 0 0 0 3px rgba(255,90,90,.75), 0 8px 18px rgba(0,0,0,.55); }
+    to   { box-shadow: 0 0 0 5px rgba(255,90,90,1), 0 0 30px rgba(255,70,70,.95), 0 8px 18px rgba(0,0,0,.55); }
+  }
+  .board .card.lunge { transition: transform .18s ease; }
+  .board .card.dying { transition: all .45s ease; opacity: 0; transform: scale(.6) rotate(9deg) translateY(16px);
+    filter: brightness(2.2) saturate(.2); }
+
+  /* ---------- your hand + controls ---------- */
+  #handRow { display: flex; align-items: flex-end; gap: 12px; }
+  #energyBox { flex: none; width: 150px; padding-bottom: 10px; }
+  #energyBox .elabel { font-size: 11px; letter-spacing: 2px; color: #cdbde8; text-transform: uppercase; }
+  #energyNums { font-size: 26px; font-weight: 900; color: #9fdcff; text-shadow: 0 0 14px rgba(80,180,255,.8); }
+  #energyNums small { font-size: 15px; color: #cdbde8; }
+  #energyPips { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+  .pip { width: 14px; height: 14px; border-radius: 50% 50% 50% 4px; transform: rotate(45deg);
+    background: rgba(255,255,255,.13); border: 1.5px solid rgba(159,220,255,.5); }
+  .pip.on { background: radial-gradient(circle at 36% 30%, #d8f4ff, #2e9be6 65%, #145a94);
+    box-shadow: 0 0 10px rgba(80,180,255,.9); }
+  #hand { flex: 1; display: flex; justify-content: center; align-items: flex-end; min-height: 170px; }
+  #hand .card { margin: 0 -13px; transform-origin: 50% 115%; height: 156px; }
+  #hand .card .art { height: 48px; }
+  #hand .card:hover, #hand .card.focused { transform: translateY(-26px) scale(1.13) rotate(0deg) !important;
+    z-index: 9; box-shadow: 0 0 0 3px #fff2cf, 0 0 30px rgba(255,214,120,.95), 0 18px 28px rgba(0,0,0,.65); }
+  #hand .card.unaffordable { filter: saturate(.35) brightness(.72); }
+  #hand .card.unaffordable .cost { background: radial-gradient(circle at 36% 30%, #ffb3b3, #d93b3b 60%, #8c1d1d); }
+  #hand .card .keyhint {
+    position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); z-index: 3;
+    background: #1c1f4a; color: #ffe9b8; border: 1.5px solid #ffd98a; border-radius: 6px;
+    font-size: 11px; font-weight: 900; padding: 1px 7px;
+  }
+  #controls { flex: none; width: 168px; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+  .btn {
+    font: inherit; font-weight: 900; letter-spacing: .6px; cursor: pointer; border-radius: 12px;
+    border: 2px solid rgba(255,233,184,.85); color: #2a1a05; padding: 11px 10px; font-size: 16px;
+    background: linear-gradient(180deg, #ffe6a3, #ffb347 55%, #e8890c);
+    box-shadow: 0 5px 14px rgba(0,0,0,.55), 0 0 16px rgba(255,190,90,.4);
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.07); }
+  .btn:disabled { filter: saturate(.3) brightness(.65); cursor: default; }
+  .btn.small { font-size: 13px; padding: 7px 10px; background: linear-gradient(180deg, #3a3f7d, #262a5c);
+    color: #f6ead2; border-color: rgba(205,189,232,.6); box-shadow: 0 4px 10px rgba(0,0,0,.5); }
+  .btnrow { display: flex; gap: 8px; } .btnrow .btn { flex: 1; }
+
+  /* floating combat numbers + turn toast */
+  .floatnum {
+    position: fixed; z-index: 40; font-size: 34px; font-weight: 900; pointer-events: none;
+    text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 18px rgba(255,120,60,.8);
+    animation: floatUp 1.05s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%,0) scale(.6); opacity: 0; }
+    18% { transform: translate(-50%,-16px) scale(1.25); opacity: 1; }
+    100% { transform: translate(-50%,-84px) scale(1); opacity: 0; }
+  }
+  #toast {
+    position: fixed; left: 50%; top: 44%; transform: translate(-50%,-50%) scale(.85); z-index: 50;
+    font-size: 52px; font-weight: 900; letter-spacing: 2px; color: #fff2cf; pointer-events: none;
+    text-shadow: 0 4px 0 rgba(122,45,5,.9), 0 0 42px rgba(255,170,60,.95); opacity: 0;
+    transition: opacity .22s ease, transform .22s ease; text-align: center; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  .shake { animation: shakeX .4s ease; }
+  @keyframes shakeX { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-9px)}
+    40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(4px)} }
+
+  /* ---------- overlays: title / help / end ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 60; display: none; place-items: center;
+    background: radial-gradient(820px 520px at 50% 42%, rgba(28,24,66,.55), rgba(6,8,24,.88));
+    backdrop-filter: blur(2px);
+  }
+  .overlay.show { display: grid; }
+  .panel {
+    width: min(760px, 92vw); max-height: 94vh; overflow: auto; text-align: center;
+    background: linear-gradient(180deg, rgba(43,38,92,.96), rgba(24,20,54,.97));
+    border: 2.5px solid #ffd98a; border-radius: 24px; padding: 30px 44px 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.7), 0 0 46px rgba(255,190,90,.35);
+  }
+  .panel h1 {
+    font-size: 66px; letter-spacing: 3px; line-height: 1.02; font-weight: 900;
+    background: linear-gradient(180deg, #fff6d8, #ffd98a 45%, #f59b3c 80%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,.6));
+  }
+  .panel h2 { font-size: 44px; letter-spacing: 2px; font-weight: 900; color: #ffe9b8;
+    text-shadow: 0 3px 0 rgba(122,45,5,.9), 0 0 34px rgba(255,170,60,.8); }
+  .panel .sub { margin-top: 8px; font-size: 17px; color: #e6dbff; line-height: 1.5; }
+  .panel .sub b { color: #ffd98a; }
+  .titlelanterns { display: flex; justify-content: center; gap: 26px; margin: 4px 0 2px; }
+  .diffrow { display: flex; gap: 12px; justify-content: center; margin: 20px 0 6px; }
+  .diff {
+    flex: 1; max-width: 210px; cursor: pointer; border-radius: 16px; padding: 13px 12px 11px;
+    background: rgba(16,14,42,.75); border: 2px solid rgba(205,189,232,.4); color: #f6ead2;
+    font: inherit; transition: all .15s ease;
+  }
+  .diff .dname { font-size: 17px; font-weight: 900; }
+  .diff .ddesc { font-size: 12.5px; color: #cdbde8; margin-top: 4px; line-height: 1.4; }
+  .diff:hover { border-color: #ffd98a; transform: translateY(-2px); }
+  .diff.picked { border-color: #ffd98a; background: rgba(122,72,16,.55);
+    box-shadow: 0 0 20px rgba(255,190,90,.55); }
+  .panel .bigbtn { font-size: 21px; padding: 14px 46px; margin-top: 18px; border-radius: 999px; }
+  .panel .keys { margin-top: 16px; font-size: 13px; color: #cdbde8; line-height: 1.75; }
+  .panel .keys b { color: #ffe9b8; background: rgba(255,255,255,.1); border: 1px solid rgba(255,217,138,.5);
+    border-radius: 5px; padding: 0 6px; font-size: 12px; }
+  .helpgrid { text-align: left; margin: 16px auto 4px; max-width: 620px; font-size: 15px; line-height: 1.62; }
+  .helpgrid li { margin: 7px 0 7px 20px; }
+  .helpgrid b { color: #ffd98a; }
+  .endstats { display: flex; justify-content: center; gap: 34px; margin: 18px 0 4px; }
+  .endstats .stat .v { font-size: 34px; font-weight: 900; color: #ffe9b8; }
+  .endstats .stat .k { font-size: 11px; letter-spacing: 2px; color: #cdbde8; text-transform: uppercase; }
+  #logLine { position: fixed; left: 14px; bottom: 6px; z-index: 4; font-size: 12px; color: rgba(205,189,232,.8);
+    max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="embers"></canvas>
+<svg class="stringlights" id="stringlights" preserveAspectRatio="none" viewBox="0 0 1280 92"></svg>
+
+<div id="app">
+  <!-- opponent -->
+  <div class="herobar" id="foeBar"></div>
+  <div id="foeHand"></div>
+  <div class="board" id="foeBoard"><span class="zonelabel">Madame Ember's spirits</span></div>
+
+  <div id="divider">
+    <div id="roundBadge">ROUND 1</div>
+    <div id="banner">The festival duel begins…</div>
+    <div id="comboTag">Resonance: play 2 of an element</div>
+  </div>
+
+  <div class="board" id="youBoard"><span class="zonelabel">Your spirits</span></div>
+
+  <!-- you -->
+  <div class="herobar" id="youBar"></div>
+  <div id="handRow">
+    <div id="energyBox">
+      <div class="elabel">Lantern energy</div>
+      <div id="energyNums">3 <small>/ 3</small></div>
+      <div id="energyPips"></div>
+    </div>
+    <div id="hand"></div>
+    <div id="controls">
+      <button class="btn" id="endTurnBtn">End Turn ⏎</button>
+      <div class="btnrow">
+        <button class="btn small" id="helpBtn">? Help (H)</button>
+        <button class="btn small" id="muteBtn">Sound (M)</button>
+      </div>
+      <button class="btn small" id="restartBtn">Restart duel (R)</button>
+    </div>
+  </div>
+</div>
+<div id="logLine"></div>
+<div id="toast"></div>
+
+<!-- title -->
+<div class="overlay show" id="titleOverlay">
+  <div class="panel">
+    <div class="titlelanterns" id="titleLanterns"></div>
+    <h1>LANTERN<br>DUEL</h1>
+    <p class="sub">Once a year the festival spirits settle their oldest grudge the only
+      civilised way: <b>a card duel by lantern light</b>. Summon flame, tide, leaf,
+      star and moon spirits, chain <b>Resonance</b> combos, and snuff out
+      <b>Madame Ember's</b> lantern before she snuffs yours.</p>
+    <div class="diffrow" id="diffRow"></div>
+    <button class="btn bigbtn" id="startBtn">Light the lanterns — Duel!</button>
+    <div class="keys">
+      <b>Click</b> a card to play it · <b>click</b> a glowing spirit, then a target, to attack ·
+      <b>1–8</b> play from hand · <b>←→</b> + <b>Enter</b> keyboard play ·
+      <b>E</b> end turn · <b>H</b> help · <b>M</b> mute · <b>R</b> restart
+    </div>
+  </div>
+</div>
+
+<!-- help -->
+<div class="overlay" id="helpOverlay">
+  <div class="panel">
+    <h2>How the duel works</h2>
+    <ul class="helpgrid">
+      <li><b>Goal:</b> reduce Madame Ember's lantern (top) from 24 to 0 before yours goes out.</li>
+      <li><b>Energy:</b> the blue gems. You gain +1 maximum each round (up to 8) and refill every turn. A card's blue circle is its cost.</li>
+      <li><b>Spirits</b> land on your board with <b>attack</b> (orange) and <b>health</b> (red). They wake up next turn — unless they have <b>Swift</b>.</li>
+      <li><b>Attack:</b> click a glowing spirit, then click an enemy spirit or Madame Ember herself. Spirits with <b>Guard</b> must be attacked first. Attacker and defender hurt each other.</li>
+      <li><b>Resonance combo:</b> play two cards of the same element in one turn and the second refunds <b>+1 energy</b> and, if it is a spirit, gains <b>+1/+1</b>. Chain a third for another refund!</li>
+      <li><b>Spells</b> (no attack/health) strike, mend or draw the moment they are played.</li>
+      <li>You draw a card each turn. An empty deck means <b>burnout</b>: 2 damage a turn. Board holds at most 4 spirits.</li>
+    </ul>
+    <button class="btn bigbtn" id="helpCloseBtn">Back to the duel</button>
+    <div class="keys"><b>1–8</b> play · <b>←→</b> choose · <b>Enter</b> confirm · <b>Esc</b> cancel ·
+      <b>E</b> end turn · <b>M</b> mute · <b>R</b> restart</div>
+  </div>
+</div>
+
+<!-- end -->
+<div class="overlay" id="endOverlay">
+  <div class="panel">
+    <div class="titlelanterns" id="endLanterns"></div>
+    <h2 id="endTitle">Victory!</h2>
+    <p class="sub" id="endText"></p>
+    <div class="endstats" id="endStats"></div>
+    <button class="btn bigbtn" id="rematchBtn">Rematch</button>
+    <div class="keys">or press <b>R</b> for a fresh duel · <b>T</b> for the title screen</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   LANTERN DUEL — an original festival card duel.
+   One static file: card catalogue, rules engine, AI opponent,
+   DOM rendering, WebAudio synth, keyboard + mouse, screenshot scenes.
+   ===================================================================== */
+
+/* ---------------- seeded RNG (deterministic screenshot scenes) ------- */
+let rngState = (Date.now() % 2147483647) || 1;
+function seedRng(n) { rngState = n % 2147483647; if (rngState <= 0) rngState += 2147483646; }
+function rand() { rngState = (rngState * 16807) % 2147483647; return (rngState - 1) / 2147483646; }
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------------- elements & card catalogue -------------------------- */
+const ELEMENTS = {
+  flame: { label: "Flame", hue: "#e85d1f", soft: "#ffb066" },
+  tide:  { label: "Tide",  hue: "#1f7fc2", soft: "#7fd0f2" },
+  leaf:  { label: "Leaf",  hue: "#2f9e44", soft: "#a8e063" },
+  star:  { label: "Star",  hue: "#d99a06", soft: "#ffe066" },
+  moon:  { label: "Moon",  hue: "#6a4fc2", soft: "#b79ced" },
+};
+function elemIcon(el) {
+  const c = ELEMENTS[el].hue;
+  const paths = {
+    flame: `<path d="M12 2c1 5-4 7-4 11a4.5 4.5 0 0 0 9 0c0-2-1-3.4-2-5-.3 1.4-1 2.3-2 3 .6-3.4.2-6.4-1-9z" fill="${c}"/>`,
+    tide:  `<path d="M3 9c3-3 6-3 9 0s6 3 9 0v3c-3 3-6 3-9 0S6 9 3 12zM3 15c3-3 6-3 9 0s6 3 9 0v3c-3 3-6 3-9 0S6 15 3 18z" fill="${c}"/>`,
+    leaf:  `<path d="M20 4C11 4 4 9 4 18c0 1 .2 2 .5 2.5C6 14 11 9 17 6 11 10 6.5 15 5.5 20.5c.6.3 1.5.5 2.5.5C17 21 20 13 20 4z" fill="${c}"/>`,
+    star:  `<path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="${c}"/>`,
+    moon:  `<path d="M20 15.5A8.5 8.5 0 1 1 8.5 4a7 7 0 0 0 11.5 11.5z" fill="${c}"/>`,
+  };
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[el]}</svg>`;
+}
+
+/* kind: spirit | spell.  kw: swift | guard.  fx: on-play effect code. */
+const CARDS = [
+  { id:"emberfox",  name:"Ember Fox",        el:"flame", cost:2, atk:3, hp:2, kw:["swift"],
+    text:"<b>Swift.</b> Darts between the stalls, tail ablaze." },
+  { id:"flamedancer",name:"Flame Dancer",    el:"flame", cost:3, atk:4, hp:3, kw:[],
+    text:"Her fans write the word <i>ouch</i> in sparks." },
+  { id:"cinderimp", name:"Cinder Imp",       el:"flame", cost:1, atk:2, hp:1, kw:["swift"],
+    text:"<b>Swift.</b> Small lantern, big opinions." },
+  { id:"phoenix",   name:"Paper Phoenix",    el:"flame", cost:6, atk:7, hp:5, kw:["swift"],
+    text:"<b>Swift.</b> Folded once a century. Unfolds angry." },
+  { id:"fireworks", name:"Firework Finale",  el:"flame", cost:4, spell:true, fx:"blast3",
+    text:"Deal <b>3 damage</b> to Madame Ember. Ooh. Aah. Ow." },
+  { id:"tidekoi",   name:"Tide Koi",         el:"tide",  cost:2, atk:2, hp:4, kw:[],
+    text:"Swims upstream through spilled tea." },
+  { id:"riverturtle",name:"River Turtle",    el:"tide",  cost:3, atk:1, hp:7, kw:["guard"],
+    text:"<b>Guard.</b> A bridge that refuses to move." },
+  { id:"rainspirit",name:"Rain Spirit",      el:"tide",  cost:4, atk:3, hp:5, kw:[], fx:"mend3",
+    text:"On play: mend your lantern for <b>3</b>." },
+  { id:"wavecrash", name:"Festival Wave",    el:"tide",  cost:3, spell:true, fx:"wave2",
+    text:"Deal <b>2 damage</b> to every enemy spirit." },
+  { id:"bamboosprite",name:"Bamboo Sprite",  el:"leaf",  cost:1, atk:1, hp:3, kw:["guard"],
+    text:"<b>Guard.</b> Grows an inch whenever applauded." },
+  { id:"panda",     name:"Lantern Panda",    el:"leaf",  cost:4, atk:4, hp:6, kw:["guard"],
+    text:"<b>Guard.</b> Carries the big lantern. And snacks." },
+  { id:"teadragon", name:"Tea Dragon",       el:"leaf",  cost:5, atk:5, hp:6, kw:[], fx:"draw1",
+    text:"On play: <b>draw a card</b>. Steeped in victory." },
+  { id:"mochi",     name:"Mochi Blob",       el:"leaf",  cost:2, atk:2, hp:3, kw:[], fx:"mend2",
+    text:"On play: mend your lantern for <b>2</b>. Squish." },
+  { id:"starjelly", name:"Star Jelly",       el:"star",  cost:2, atk:3, hp:3, kw:[],
+    text:"Fell from the sky. Landed in the punch bowl." },
+  { id:"sparrow",   name:"Storm Sparrow",    el:"star",  cost:3, atk:4, hp:2, kw:["swift"],
+    text:"<b>Swift.</b> Thunder, but pocket-sized." },
+  { id:"wishlantern",name:"Wish Lantern",    el:"star",  cost:2, spell:true, fx:"draw2",
+    text:"<b>Draw 2 cards.</b> Wish carefully." },
+  { id:"gildeddragon",name:"Gilded Dragon",  el:"star",  cost:7, atk:8, hp:8, kw:["guard"],
+    text:"<b>Guard.</b> The festival's final boss, in gold leaf." },
+  { id:"moonmoth",  name:"Moon Moth",        el:"moon",  cost:2, atk:2, hp:2, kw:[], fx:"draw1",
+    text:"On play: <b>draw a card</b>. Follows every light." },
+  { id:"nightcat",  name:"Night-Market Cat", el:"moon",  cost:3, atk:4, hp:3, kw:[],
+    text:"Knows every stall. Owes money to most of them." },
+  { id:"duskowl",   name:"Dusk Owl",         el:"moon",  cost:4, atk:3, hp:4, kw:[], fx:"spark2",
+    text:"On play: deal <b>2 damage</b> to Madame Ember." },
+  { id:"eclipse",   name:"Paper Eclipse",    el:"moon",  cost:5, spell:true, fx:"blast5",
+    text:"Deal <b>5 damage</b> to Madame Ember. Lights out." },
+];
+const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+/* 26-card festival deck: cheap spirits early, legends late. */
+const DECK_RECIPE = [
+  "cinderimp","cinderimp","emberfox","emberfox","tidekoi","tidekoi",
+  "bamboosprite","mochi","starjelly","moonmoth","flamedancer","riverturtle",
+  "sparrow","nightcat","fireworks","wavecrash","wishlantern","panda",
+  "rainspirit","duskowl","teadragon","eclipse","phoenix","gildeddragon",
+  "emberfox","starjelly",
+];
+
+/* ---------------- card art: a lantern spirit per card, pure SVG ----- */
+/* Each spirit is a glowing paper lantern with ears/horns/wings and a
+   face; palette + silhouette vary by element and a per-card seed.      */
+function lanternArt(card, big) {
+  const e = ELEMENTS[card.el];
+  let h = 0; for (const ch of card.id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const variant = h % 4;                       // ears / horns / wings / crown
+  const sky = { flame:"#3d1408", tide:"#08283d", leaf:"#0d3316", star:"#3a2c05", moon:"#1d1440" }[card.el];
+  const gid = "g" + card.id + (big ? "b" : "");
+  const ears = [
+    `<path d="M34 26 L26 8 L44 18 Z" fill="${e.hue}"/><path d="M86 26 L94 8 L76 18 Z" fill="${e.hue}"/>`,
+    `<path d="M38 22 Q30 4 18 6 Q30 12 32 24 Z" fill="${e.hue}"/><path d="M82 22 Q90 4 102 6 Q90 12 88 24 Z" fill="${e.hue}"/>`,
+    `<path d="M30 44 Q6 34 4 52 Q16 58 30 56 Z" fill="${e.soft}" opacity=".85"/><path d="M90 44 Q114 34 116 52 Q104 58 90 56 Z" fill="${e.soft}" opacity=".85"/>`,
+    `<path d="M42 16 L48 4 L56 14 L62 3 L68 14 L76 5 L78 17 Z" fill="#ffd98a" stroke="#b97e10"/>`,
+  ][variant];
+  const mouth = variant % 2
+    ? `<path d="M52 58 Q60 65 68 58" stroke="#5a3410" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="60" cy="60" rx="5" ry="6.5" fill="#5a3410"/>`;
+  const stars = Array.from({ length: 9 }, (_, i) => {
+    const x = (h * (i + 3) * 37) % 116 + 2, y = (h * (i + 5) * 23) % 62 + 3, r = (i % 3) * .7 + .8;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff3cf" opacity="${.45 + (i % 4) * .14}"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 120 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><radialGradient id="${gid}" cx="50%" cy="46%" r="62%">
+      <stop offset="0%" stop-color="#fff8dc"/><stop offset="42%" stop-color="${e.soft}"/>
+      <stop offset="100%" stop-color="${e.hue}"/></radialGradient></defs>
+    <rect width="120" height="78" fill="${sky}"/>${stars}
+    <circle cx="104" cy="13" r="7" fill="#fff3cf" opacity=".9"/>
+    <path d="M0 78 Q30 62 60 70 T120 66 V78 Z" fill="rgba(0,0,0,.4)"/>
+    ${ears}
+    <ellipse cx="60" cy="44" rx="27" ry="29" fill="url(#${gid})" stroke="rgba(60,36,8,.65)" stroke-width="2"/>
+    <path d="M40 22 Q34 44 40 66 M80 22 Q86 44 80 66 M60 15 V73" stroke="rgba(122,60,10,.4)" stroke-width="2" fill="none"/>
+    <rect x="48" y="11" width="24" height="7" rx="3" fill="#7a4a12"/>
+    <rect x="50" y="70" width="20" height="6" rx="3" fill="#7a4a12"/>
+    <path d="M60 76 v2 M54 76 l-2 2 M66 76 l2 2" stroke="#ffd98a" stroke-width="2"/>
+    <circle cx="49" cy="43" r="4.4" fill="#33200a"/><circle cx="71" cy="43" r="4.4" fill="#33200a"/>
+    <circle cx="50.6" cy="41.4" r="1.5" fill="#fff"/><circle cx="72.6" cy="41.4" r="1.5" fill="#fff"/>
+    <circle cx="41" cy="53" r="5" fill="rgba(255,110,90,.55)"/><circle cx="79" cy="53" r="5" fill="rgba(255,110,90,.55)"/>
+    ${mouth}
+  </svg>`;
+}
+let lanternSeq = 0;
+function heroLantern(colorA, colorB, face) {
+  const gid = "hl" + (++lanternSeq);
+  return `<svg viewBox="0 0 120 96" width="86" height="69" aria-hidden="true">
+    <defs><radialGradient id="${gid}" cx="50%" cy="44%" r="64%">
+      <stop offset="0%" stop-color="#fff8dc"/><stop offset="48%" stop-color="${colorA}"/>
+      <stop offset="100%" stop-color="${colorB}"/></radialGradient></defs>
+    <path d="M34 30 L24 8 L46 20 Z" fill="${colorB}"/><path d="M86 30 L96 8 L74 20 Z" fill="${colorB}"/>
+    <ellipse cx="60" cy="52" rx="31" ry="34" fill="url(#${gid})" stroke="rgba(60,36,8,.7)" stroke-width="2.5"/>
+    <path d="M38 26 Q31 52 38 78 M82 26 Q89 52 82 78 M60 18 V86" stroke="rgba(122,60,10,.42)" stroke-width="2.2" fill="none"/>
+    <rect x="46" y="13" width="28" height="8" rx="3.5" fill="#7a4a12"/>
+    <rect x="48" y="82" width="24" height="7" rx="3.5" fill="#7a4a12"/>
+    ${face}
+  </svg>`;
+}
+const FACE_YOU = `<circle cx="48" cy="50" r="5" fill="#33200a"/><circle cx="72" cy="50" r="5" fill="#33200a"/>
+  <circle cx="49.8" cy="48.2" r="1.7" fill="#fff"/><circle cx="73.8" cy="48.2" r="1.7" fill="#fff"/>
+  <circle cx="39" cy="61" r="6" fill="rgba(255,110,90,.55)"/><circle cx="81" cy="61" r="6" fill="rgba(255,110,90,.55)"/>
+  <path d="M51 64 Q60 72 69 64" stroke="#5a3410" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+const FACE_FOE = `<path d="M40 44 L54 50 M80 44 L66 50" stroke="#4a0f24" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="48" cy="55" r="4.6" fill="#33200a"/><circle cx="72" cy="55" r="4.6" fill="#33200a"/>
+  <path d="M50 71 Q60 65 70 71" stroke="#5a1030" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="39" cy="63" r="5.5" fill="rgba(255,80,120,.5)"/><circle cx="81" cy="63" r="5.5" fill="rgba(255,80,120,.5)"/>`;
+
+/* ---------------- WebAudio synth (no assets) ------------------------- */
+const AudioFX = {
+  ctx: null, muted: false,
+  ensure() {
+    /* stay silent (and warning-free) until the player has interacted */
+    if (!this.ctx && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+  },
+  tone(freq, dur, type = "sine", vol = .16, when = 0, slideTo = null) {
+    if (this.muted) return; this.ensure(); if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + dur + .05);
+  },
+  noise(dur, vol = .12, when = 0, freq = 900) {
+    if (this.muted) return; this.ensure(); if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq;
+    const g = this.ctx.createGain(); g.gain.value = vol;
+    src.connect(f).connect(g).connect(this.ctx.destination); src.start(t);
+  },
+  draw()    { this.noise(.14, .07, 0, 2400); },
+  play()    { this.tone(523, .16, "triangle", .15); this.tone(784, .22, "triangle", .13, .07); },
+  combo(n)  { [659, 880, 1175].forEach((f, i) => this.tone(f, .24, "triangle", .15, i * .07)); },
+  attack()  { this.noise(.18, .16, 0, 700); this.tone(180, .2, "sawtooth", .08, 0, 70); },
+  hurt()    { this.tone(220, .22, "square", .09, 0, 110); },
+  heal()    { this.tone(659, .3, "sine", .13); this.tone(988, .38, "sine", .11, .1); },
+  spell()   { this.tone(392, .3, "triangle", .14, 0, 1175); this.noise(.3, .06, 0, 3200); },
+  death()   { this.tone(440, .45, "triangle", .13, 0, 110); this.noise(.35, .08, 0, 500); },
+  denied()  { this.tone(160, .16, "square", .08); this.tone(140, .2, "square", .08, .1); },
+  turn()    { this.tone(587, .18, "triangle", .11); this.tone(880, .26, "triangle", .11, .09); },
+  win()     { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, .42, "triangle", .16, i * .15)); },
+  lose()    { [392, 370, 349, 262].forEach((f, i) => this.tone(f, .5, "triangle", .15, i * .22)); },
+};
+
+/* ---------------- game state ----------------------------------------- */
+const DIFFICULTIES = [
+  { id: "novice", name: "Ember Novice", foeLife: 20, foeHand: 4, smart: .35,
+    desc: "Madame Ember, half asleep. 20 lantern life, gentle plays." },
+  { id: "adept", name: "Festival Adept", foeLife: 24, foeHand: 5, smart: .75,
+    desc: "The fair duel. 24 lantern life, sharp trades." },
+  { id: "master", name: "Grand Lanternmaster", foeLife: 28, foeHand: 6, smart: 1,
+    desc: "She has won 40 festivals. 28 life, ruthless combos." },
+];
+let difficulty = DIFFICULTIES[1];
+let uid = 1;
+const G = {
+  phase: "title",            // title | yourTurn | foeTurn | over
+  round: 1, you: null, foe: null,
+  selected: null,            // uid of your attacking spirit
+  focusIdx: 0,               // keyboard focus within your hand
+  lastElement: null, comboCount: 0, busy: false,
+  stats: { played: 0, combos: 0, damageDealt: 0, spiritsLost: 0 },
+  log: [],
+};
+function makeSide(name, life) {
+  return { name, life, maxLife: life, deck: shuffle([...DECK_RECIPE]),
+           hand: [], board: [], energy: 0, maxEnergy: 0, fatigue: 0 };
+}
+function inst(cardId) {
+  const c = CARD_BY_ID[cardId];
+  return { uid: uid++, card: c, atk: c.atk || 0, hp: c.hp || 0, maxHp: c.hp || 0,
+           ready: false, hurt: false };
+}
+function log(msg) {
+  G.log.push(msg); if (G.log.length > 40) G.log.shift();
+  $("logLine").textContent = msg;
+}
+function banner(html) { $("banner").innerHTML = html; }
+function toast(text, ms = 1050) {
+  const t = $("toast"); t.textContent = text; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), ms);
+}
+
+/* ---------------- rendering ------------------------------------------ */
+function cardHTML(it, opts = {}) {
+  const c = it.card;
+  const kw = (c.kw || []).map((k) => `<span>${k}</span>`).join("");
+  const stats = c.spell ? `<div class="kw"><span>spell</span></div>`
+    : `<div class="atk" title="Attack">${it.atk}</div>
+       ${kw ? `<div class="kw">${kw}</div>` : ""}
+       <div class="hp${it.hp < it.maxHp ? " hurt" : ""}" title="Health">${it.hp}</div>`;
+  return `
+    <div class="cost">${c.cost}</div>
+    <div class="elem" title="${ELEMENTS[c.el].label}">${elemIcon(c.el)}</div>
+    <div class="cname">${c.name}</div>
+    <div class="art">${lanternArt(c)}</div>
+    <div class="ctype">${ELEMENTS[c.el].label} ${c.spell ? "spell" : "spirit"}</div>
+    <div class="ctext">${c.text}</div>
+    <div class="stats">${stats}</div>
+    ${opts.key ? `<div class="keyhint">${opts.key}</div>` : ""}`;
+}
+function heroBarHTML(side, isFoe) {
+  const pct = clamp((side.life / side.maxLife) * 100, 0, 100);
+  const face = isFoe ? FACE_FOE : FACE_YOU;
+  const art = isFoe ? heroLantern("#ff9db8", "#c73e6d", face)
+                    : heroLantern("#ffd98a", "#f59b3c", face);
+  return `
+    <div class="portrait ${isFoe ? "foe" : "you"}" data-hero="${isFoe ? "foe" : "you"}"
+         title="${isFoe ? "Madame Ember — click to attack her lantern" : "Your lantern"}">${art}</div>
+    <div class="who">
+      <div class="name">${side.name}</div>
+      <div class="title">${isFoe ? "Keeper of the last lantern" : "Challenger of the festival"}</div>
+    </div>
+    <div class="lifewrap">
+      <div class="lifebar"><div class="lifefill${isFoe ? " foe" : ""}" style="width:${pct}%"></div></div>
+      <div class="lifenums">${Math.max(0, side.life)} <small>/ ${side.maxLife} life</small></div>
+    </div>
+    <div class="deckpile"><div class="pile">✦</div>${side.deck.length} in deck</div>`;
+}
+function render() {
+  if (!G.you) return;
+  $("foeBar").innerHTML = heroBarHTML(G.foe, true);
+  $("youBar").innerHTML = heroBarHTML(G.you, false);
+  $("roundBadge").textContent = "ROUND " + G.round;
+
+  /* opponent hand: fanned card backs, count readable at a glance */
+  const fh = $("foeHand"); fh.innerHTML = "";
+  G.foe.hand.forEach((_, i) => {
+    const d = document.createElement("div"); d.className = "back";
+    const mid = (G.foe.hand.length - 1) / 2;
+    d.style.transform = `rotate(${(i - mid) * 5}deg) translateY(${Math.abs(i - mid) * 3}px)`;
+    d.title = "One of Madame Ember's cards";
+    fh.appendChild(d);
+  });
+
+  renderBoard($("foeBoard"), G.foe, true);
+  renderBoard($("youBoard"), G.you, false);
+
+  /* your hand, fanned */
+  const hand = $("hand"); hand.innerHTML = "";
+  G.you.hand.forEach((it, i) => {
+    const d = document.createElement("div");
+    const mid = (G.you.hand.length - 1) / 2;
+    d.className = "card " + it.card.el
+      + (it.card.cost > G.you.energy || G.phase !== "yourTurn" ? " unaffordable" : "")
+      + (i === G.focusIdx && G.phase === "yourTurn" ? " focused" : "");
+    d.style.transform = `rotate(${(i - mid) * 3.2}deg) translateY(${Math.abs(i - mid) * 7}px)`;
+    d.dataset.uid = it.uid;
+    d.innerHTML = cardHTML(it, { key: i + 1 });
+    d.title = `${it.card.name} — ${it.card.cost} energy. Click or press ${i + 1} to play.`;
+    d.addEventListener("click", () => { G.focusIdx = i; playFromHand(i); });
+    d.addEventListener("mouseenter", () => { G.focusIdx = i; markFocus(); });
+    hand.appendChild(d);
+  });
+
+  /* energy */
+  $("energyNums").innerHTML = `${G.you.energy} <small>/ ${G.you.maxEnergy}</small>`;
+  $("energyPips").innerHTML = Array.from({ length: 8 }, (_, i) =>
+    `<div class="pip${i < G.you.energy ? " on" : ""}"></div>`).join("");
+
+  /* resonance tag */
+  const tag = $("comboTag");
+  if (G.comboCount >= 1 && G.lastElement) {
+    tag.classList.add("lit");
+    tag.textContent = `Resonance ×${G.comboCount + 1} — ${ELEMENTS[G.lastElement].label} chain!`;
+  } else {
+    tag.classList.remove("lit");
+    tag.textContent = G.lastElement
+      ? `Play another ${ELEMENTS[G.lastElement].label} card for Resonance`
+      : "Resonance: play 2 of an element";
+  }
+  $("endTurnBtn").disabled = G.phase !== "yourTurn" || G.busy;
+  $("endTurnBtn").textContent = G.phase === "foeTurn" ? "Ember is thinking…" : "End Turn ⏎";
+}
+function markFocus() {
+  [...$("hand").children].forEach((el, i) =>
+    el.classList.toggle("focused", i === G.focusIdx && G.phase === "yourTurn"));
+}
+function renderBoard(el, side, isFoe) {
+  const label = el.querySelector(".zonelabel").outerHTML;
+  el.innerHTML = label;
+  if (!side.board.length) {
+    const s = document.createElement("span"); s.className = "empty";
+    s.textContent = isFoe ? "No spirits yet — her lantern burns alone."
+                          : "No spirits yet — play a card from your hand.";
+    el.appendChild(s); return;
+  }
+  const guardsUp = isFoe && side.board.some((s) => (s.card.kw || []).includes("guard"));
+  side.board.forEach((it) => {
+    const d = document.createElement("div");
+    let cls = "card " + it.card.el;
+    if (!isFoe) {
+      if (it.ready && G.phase === "yourTurn") cls += " ready";
+      else if (!it.ready) cls += " sleepy";
+      if (G.selected === it.uid) cls += " selected";
+    } else if (G.selected !== null && G.phase === "yourTurn") {
+      if (!guardsUp || (it.card.kw || []).includes("guard")) cls += " targetable";
+    }
+    d.className = cls; d.dataset.uid = it.uid;
+    d.innerHTML = cardHTML(it);
+    d.title = isFoe
+      ? `${it.card.name} — ${it.atk} attack, ${it.hp} health${(it.card.kw || []).includes("guard") ? ", Guard" : ""}`
+      : `${it.card.name} — ${it.ready ? "ready: click, then choose a target" : "waking up: can attack next turn"}`;
+    d.addEventListener("click", () => onBoardClick(it, isFoe));
+    el.appendChild(d);
+  });
+}
+function floatNum(anchorEl, text, color) {
+  if (!anchorEl) return;
+  const r = anchorEl.getBoundingClientRect();
+  const d = document.createElement("div");
+  d.className = "floatnum"; d.textContent = text; d.style.color = color;
+  d.style.left = (r.left + r.width / 2) + "px";
+  d.style.top = (r.top + r.height / 3) + "px";
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1100);
+}
+function boardEl(uid) { return document.querySelector(`.board .card[data-uid="${uid}"]`); }
+function heroEl(who) { return document.querySelector(`[data-hero="${who}"]`); }
+
+/* ---------------- rules engine --------------------------------------- */
+function drawCards(side, n, quiet) {
+  for (let i = 0; i < n; i++) {
+    if (!side.deck.length) {
+      side.fatigue += 1;
+      side.life -= 2;
+      log(`${side.name}'s deck is empty — burnout! −2 life.`);
+      floatNum(heroEl(side === G.you ? "you" : "foe"), "−2 burnout", "#ff8a8a");
+      continue;
+    }
+    if (side.hand.length >= 8) { log(`${side.name}'s hand is full — a card burns away.`); side.deck.pop(); continue; }
+    side.hand.push(inst(side.deck.pop()));
+    if (!quiet) AudioFX.draw();
+  }
+}
+function startTurn(side, isYou) {
+  side.maxEnergy = clamp(side.maxEnergy + 1, 0, 8);
+  side.energy = side.maxEnergy;
+  side.board.forEach((s) => { s.ready = true; });
+  drawCards(side, 1);
+}
+function checkEnd() {
+  if (G.phase === "over") return true;
+  if (G.foe.life <= 0 || G.you.life <= 0) {
+    G.phase = "over"; G.selected = null;
+    const won = G.foe.life <= 0 && G.you.life > 0;
+    render();
+    setTimeout(() => showEnd(won), 650);
+    return true;
+  }
+  return false;
+}
+function damageHero(side, amount, sourceName) {
+  side.life -= amount;
+  if (side === G.foe) G.stats.damageDealt += amount;
+  floatNum(heroEl(side === G.you ? "you" : "foe"), "−" + amount, "#ffb347");
+  const bar = side === G.you ? $("youBar") : $("foeBar");
+  bar.classList.remove("shake"); void bar.offsetWidth; bar.classList.add("shake");
+  AudioFX.hurt();
+  log(`${sourceName} hits ${side.name} for ${amount}.`);
+}
+function healHero(side, amount) {
+  const before = side.life;
+  side.life = clamp(side.life + amount, 0, side.maxLife);
+  if (side.life > before) {
+    floatNum(heroEl(side === G.you ? "you" : "foe"), "+" + (side.life - before), "#9fe870");
+    AudioFX.heal();
+  }
+}
+async function sweepDead() {
+  for (const side of [G.you, G.foe]) {
+    const dead = side.board.filter((s) => s.hp <= 0);
+    for (const d of dead) {
+      const el = boardEl(d.uid);
+      if (el) el.classList.add("dying");
+      log(`${d.card.name} gutters out and drifts away.`);
+      if (side === G.you) G.stats.spiritsLost += 1;
+      AudioFX.death();
+    }
+    if (dead.length) await sleep(430);
+    side.board = side.board.filter((s) => s.hp > 0);
+  }
+}
+function applyFx(fx, side, foe, cardName) {
+  if (!fx) return;
+  const m = fx.match(/^([a-z]+)(\d)$/); if (!m) return;
+  const [, kind, nStr] = m; const n = +nStr;
+  if (kind === "blast" || kind === "spark") { AudioFX.spell(); damageHero(foe, n, cardName); }
+  else if (kind === "mend") healHero(side, n);
+  else if (kind === "draw") { drawCards(side, n); log(`${side.name} draws ${n}.`); }
+  else if (kind === "wave") {
+    AudioFX.spell();
+    foe.board.forEach((s) => { s.hp -= n; floatNum(boardEl(s.uid), "−" + n, "#7fd0f2"); });
+    log(`${cardName} washes over every enemy spirit for ${n}.`);
+  }
+}
+/* Play hand[index] for `side`. Returns true if it happened.            */
+async function playCard(side, foe, index, isYou) {
+  const it = side.hand[index]; if (!it) return false;
+  const c = it.card;
+  if (c.cost > side.energy) {
+    if (isYou) { AudioFX.denied(); banner(`Not enough energy for <span class="hl">${c.name}</span> — it costs ${c.cost}.`); }
+    return false;
+  }
+  if (!c.spell && side.board.length >= 4) {
+    if (isYou) { AudioFX.denied(); banner(`Your board is full — 4 spirits is the festival limit.`); }
+    return false;
+  }
+  side.hand.splice(index, 1);
+  side.energy -= c.cost;
+  if (isYou) G.stats.played += 1;
+
+  /* Resonance: same element as the previous card this turn */
+  let resonated = false;
+  if (isYou) {
+    if (G.lastElement === c.el) {
+      resonated = true; G.comboCount += 1; G.stats.combos += 1;
+      side.energy = clamp(side.energy + 1, 0, 10);
+      if (!c.spell) { it.atk += 1; it.hp += 1; it.maxHp += 1; }
+      AudioFX.combo(G.comboCount);
+      toast("RESONANCE ×" + (G.comboCount + 1) + "!", 800);
+      log(`Resonance! ${c.name} refunds 1 energy${c.spell ? "" : " and gains +1/+1"}.`);
+    } else { G.comboCount = 0; }
+    G.lastElement = c.el;
+  }
+
+  if (c.spell) {
+    AudioFX.spell();
+    banner(`${side.name} casts <span class="hl">${c.name}</span>!`);
+    log(`${side.name} casts ${c.name}.`);
+    render(); await sleep(isYou ? 260 : 520);
+    applyFx(c.fx, side, foe, c.name);
+  } else {
+    it.ready = (c.kw || []).includes("swift");
+    side.board.push(it);
+    AudioFX.play();
+    banner(`${side.name} summons <span class="hl">${c.name}</span>${resonated ? " — resonating!" : ""}`);
+    log(`${side.name} summons ${c.name} (${it.atk}/${it.hp}).`);
+    render(); await sleep(isYou ? 240 : 520);
+    if (c.fx) { applyFx(c.fx, side, foe, c.name); }
+  }
+  render();
+  await sweepDead();
+  render();
+  checkEnd();
+  return true;
+}
+/* Attacker (on atkSide) strikes target spirit or the enemy hero.       */
+async function doAttack(atkSide, defSide, attacker, target /* spirit|null=hero */) {
+  attacker.ready = false;
+  const aEl = boardEl(attacker.uid);
+  if (aEl) {
+    const tEl = target ? boardEl(target.uid) : heroEl(defSide === G.you ? "you" : "foe");
+    if (tEl) {
+      const a = aEl.getBoundingClientRect(), t = tEl.getBoundingClientRect();
+      aEl.classList.add("lunge"); aEl.style.zIndex = 8;
+      aEl.style.transform =
+        `translate(${(t.left + t.width / 2 - (a.left + a.width / 2)) * .55}px,` +
+        `${(t.top + t.height / 2 - (a.top + a.height / 2)) * .55}px) scale(1.12) rotate(-4deg)`;
+    }
+  }
+  AudioFX.attack();
+  await sleep(300);
+  if (target) {
+    target.hp -= attacker.atk;
+    attacker.hp -= target.atk;
+    floatNum(boardEl(target.uid), "−" + attacker.atk, "#ffb347");
+    floatNum(boardEl(attacker.uid), "−" + target.atk, "#ff8a8a");
+    log(`${attacker.card.name} trades blows with ${target.card.name} (${attacker.atk} dealt, ${target.atk} taken).`);
+    banner(`<span class="hl">${attacker.card.name}</span> clashes with <span class="hl">${target.card.name}</span>!`);
+  } else {
+    banner(`<span class="hl">${attacker.card.name}</span> strikes ${defSide.name}'s lantern!`);
+    damageHero(defSide, attacker.atk, attacker.card.name);
+  }
+  render();
+  await sleep(240);
+  await sweepDead();
+  render();
+  checkEnd();
+}
+
+/* ---------------- your input ----------------------------------------- */
+async function playFromHand(i) {
+  if (G.phase !== "yourTurn" || G.busy) return;
+  G.busy = true; G.selected = null;
+  await playCard(G.you, G.foe, i, true);
+  G.focusIdx = clamp(G.focusIdx, 0, Math.max(0, G.you.hand.length - 1));
+  G.busy = false; render();
+}
+async function onBoardClick(it, isFoe) {
+  if (G.phase !== "yourTurn" || G.busy) return;
+  if (!isFoe) {
+    if (!it.ready) {
+      AudioFX.denied();
+      banner(`<span class="hl">${it.card.name}</span> is still waking up — it can attack next turn.`);
+      return;
+    }
+    G.selected = G.selected === it.uid ? null : it.uid;
+    if (G.selected) banner(`<span class="hl">${it.card.name}</span> ready — click an enemy spirit or Madame Ember.`);
+    render(); return;
+  }
+  if (G.selected === null) {
+    banner(`First click one of <span class="hl">your glowing spirits</span> to attack with it.`);
+    return;
+  }
+  const guards = G.foe.board.filter((s) => (s.card.kw || []).includes("guard"));
+  if (guards.length && !(it.card.kw || []).includes("guard")) {
+    AudioFX.denied();
+    banner(`<span class="hl">${guards[0].card.name}</span> has Guard — you must attack it first!`);
+    return;
+  }
+  const attacker = G.you.board.find((s) => s.uid === G.selected);
+  G.selected = null; G.busy = true; render();
+  if (attacker) await doAttack(G.you, G.foe, attacker, it);
+  G.busy = false; render();
+}
+async function attackHero() {
+  if (G.phase !== "yourTurn" || G.busy || G.selected === null) return;
+  const guards = G.foe.board.filter((s) => (s.card.kw || []).includes("guard"));
+  if (guards.length) {
+    AudioFX.denied();
+    banner(`<span class="hl">${guards[0].card.name}</span> has Guard — deal with it before striking Madame Ember!`);
+    return;
+  }
+  const attacker = G.you.board.find((s) => s.uid === G.selected);
+  G.selected = null; G.busy = true; render();
+  if (attacker) await doAttack(G.you, G.foe, attacker, null);
+  G.busy = false; render();
+}
+document.addEventListener("click", (e) => {
+  const hero = e.target.closest && e.target.closest('[data-hero="foe"]');
+  if (hero) attackHero();
+});
+
+/* ---------------- Madame Ember, the AI ------------------------------- */
+function aiCardScore(it, foe, you) {
+  const c = it.card; let s = c.cost * 2.2 + Math.random() * (2.2 - difficulty.smart * 1.8);
+  if (!c.spell) s += it.atk * 1.1 + it.hp * .8 + ((c.kw || []).includes("guard") ? 2.4 : 0)
+    + ((c.kw || []).includes("swift") ? 1.6 : 0);
+  if (c.fx && c.fx.startsWith("blast")) s += (+c.fx.slice(5)) * (you.life <= 9 ? 2.6 : 1.1);
+  if (c.fx && c.fx.startsWith("wave")) s += you.board.length * 2.6;
+  if (c.fx && c.fx.startsWith("mend")) s += foe.life <= 10 ? 5 : .6;
+  if (c.fx && c.fx.startsWith("draw")) s += 2.2;
+  if (c.fx && c.fx.startsWith("spark")) s += 2.4;
+  return s;
+}
+async function aiTurn() {
+  G.phase = "foeTurn"; G.selected = null;
+  banner(`<span class="hl">Madame Ember</span> fans her cards and smiles…`);
+  render(); await sleep(750);
+  startTurn(G.foe, false);
+  log(`Round ${G.round}: Madame Ember draws. Energy ${G.foe.energy}.`);
+  render(); await sleep(550);
+  if (checkEnd()) return;
+
+  /* play cards: greedily spend energy on the best-scoring plays */
+  let guard = 0;
+  while (guard++ < 8 && G.phase === "foeTurn") {
+    const playable = G.foe.hand
+      .map((it, i) => ({ it, i, s: aiCardScore(it, G.foe, G.you) }))
+      .filter(({ it }) => it.card.cost <= G.foe.energy
+        && (it.card.spell || G.foe.board.length < 4));
+    if (!playable.length) break;
+    playable.sort((a, b) => b.s - a.s);
+    const pick = playable[0];
+    if (pick.s < 1.2 && difficulty.smart < .5) break;   // novice sometimes passes
+    const ok = await playCard(G.foe, G.you, pick.i, false);
+    if (!ok || G.phase !== "foeTurn") break;
+    await sleep(320);
+  }
+  if (G.phase !== "foeTurn") return;
+
+  /* attack with every ready spirit */
+  for (const spirit of [...G.foe.board]) {
+    if (G.phase !== "foeTurn" || spirit.hp <= 0 || !spirit.ready) continue;
+    const guards = G.you.board.filter((s) => (s.card.kw || []).includes("guard"));
+    let target = null;
+    if (guards.length) {
+      target = guards.sort((a, b) => a.hp - b.hp)[0];
+    } else if (G.you.board.length && Math.random() < difficulty.smart) {
+      /* favourable trade: kill something and live, or remove a big threat */
+      const kills = G.you.board.filter((s) => s.hp <= spirit.atk);
+      const survives = kills.filter((s) => s.atk < spirit.hp);
+      if (survives.length) target = survives.sort((a, b) => b.atk - a.atk)[0];
+      else if (kills.length && spirit.atk <= 3) target = kills.sort((a, b) => b.atk - a.atk)[0];
+      else if (G.you.life > spirit.atk + 6) {
+        const threat = [...G.you.board].sort((a, b) => b.atk - a.atk)[0];
+        if (threat && threat.atk >= 5) target = threat;
+      }
+    }
+    await doAttack(G.foe, G.you, spirit, target);
+    await sleep(300);
+    if (G.phase !== "foeTurn") return;
+  }
+
+  G.round += 1;
+  G.phase = "yourTurn"; G.lastElement = null; G.comboCount = 0;
+  startTurn(G.you, true);
+  AudioFX.turn();
+  toast("YOUR TURN", 750);
+  banner(`Round ${G.round} — your move. Energy <span class="hl">${G.you.energy}</span>. Chain an element for Resonance!`);
+  log(`Round ${G.round}: you draw. Energy ${G.you.energy}/${G.you.maxEnergy}.`);
+  G.focusIdx = 0;
+  render();
+  checkEnd();
+}
+function endYourTurn() {
+  if (G.phase !== "yourTurn" || G.busy) return;
+  G.selected = null;
+  const unspent = G.you.board.filter((s) => s.ready).length;
+  log(`You end your turn${unspent ? ` (${unspent} spirit${unspent > 1 ? "s" : ""} held back)` : ""}.`);
+  aiTurn();
+}
+
+/* ---------------- game flow ------------------------------------------ */
+function newGame() {
+  uid = 1;
+  G.round = 1; G.selected = null; G.focusIdx = 0; G.busy = false;
+  G.lastElement = null; G.comboCount = 0; G.log = [];
+  G.stats = { played: 0, combos: 0, damageDealt: 0, spiritsLost: 0 };
+  G.you = makeSide("You", 24);
+  G.foe = makeSide("Madame Ember", difficulty.foeLife);
+  G.you.maxEnergy = 2; G.foe.maxEnergy = 2;   // startTurn raises to 3
+  drawCards(G.you, 4, true);
+  drawCards(G.foe, difficulty.foeHand - 1, true);
+  G.phase = "yourTurn";
+  startTurn(G.you, true);                      // round 1: 3 energy, 5 cards
+  $("titleOverlay").classList.remove("show");
+  $("endOverlay").classList.remove("show");
+  $("helpOverlay").classList.remove("show");
+  banner(`Round 1 — light your first spirits! Energy <span class="hl">3</span>. Two of an element = Resonance.`);
+  log(`Duel vs Madame Ember (${difficulty.name}). Your lantern: 24. Hers: ${difficulty.foeLife}.`);
+  toast("LANTERN DUEL", 900);
+  AudioFX.turn();
+  render();
+}
+function showEnd(won) {
+  $("endTitle").textContent = won ? "✦ VICTORY ✦" : "Your lantern gutters out…";
+  $("endText").innerHTML = won
+    ? `Madame Ember bows over her darkened lantern. <b>"Forty festivals,"</b> she says,
+       <b>"and a challenger finally keeps the light."</b> The whole lane cheers your name.`
+    : `Madame Ember relights her lantern from the embers of yours.
+       <b>"Come back next festival, dear,"</b> she says. <b>"Bring a brighter deck."</b>`;
+  $("endStats").innerHTML = [
+    [G.round, "rounds"], [G.stats.played, "cards played"],
+    [G.stats.combos, "resonances"], [G.stats.damageDealt, "damage dealt"],
+    [Math.max(0, G.you.life), "your life left"],
+  ].map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+  $("endLanterns").innerHTML = [0, 1, 2].map((i) =>
+    heroLantern(won ? ["#ffd98a", "#ff9db8", "#9fdcff"][i] : "#8d8fa8",
+                won ? ["#f59b3c", "#c73e6d", "#2e7fc2"][i] : "#3a3f5c",
+                won ? FACE_YOU : FACE_FOE)).join("");
+  $("endOverlay").classList.add("show");
+  if (won) AudioFX.win(); else AudioFX.lose();
+}
+function buildTitle() {
+  $("titleLanterns").innerHTML =
+    heroLantern("#ffd98a", "#f59b3c", FACE_YOU) +
+    heroLantern("#ff9db8", "#c73e6d", FACE_FOE) +
+    heroLantern("#9fdcff", "#2e7fc2", FACE_YOU);
+  const row = $("diffRow"); row.innerHTML = "";
+  DIFFICULTIES.forEach((d) => {
+    const b = document.createElement("button");
+    b.className = "diff" + (d === difficulty ? " picked" : "");
+    b.innerHTML = `<div class="dname">${d.name}</div><div class="ddesc">${d.desc}</div>`;
+    b.addEventListener("click", () => { difficulty = d; AudioFX.play(); buildTitle(); });
+    row.appendChild(b);
+  });
+}
+
+/* ---------------- keyboard ------------------------------------------- */
+document.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if ($("helpOverlay").classList.contains("show")) {
+    if (k === "h" || k === "escape" || k === "enter") $("helpOverlay").classList.remove("show");
+    return;
+  }
+  if (G.phase === "title") {
+    if (k === "enter" || k === " ") { e.preventDefault(); newGame(); }
+    if (k === "h") $("helpOverlay").classList.add("show");
+    return;
+  }
+  if (G.phase === "over") {
+    if (k === "r" || k === "enter") newGame();
+    if (k === "t") { G.phase = "title"; $("endOverlay").classList.remove("show");
+                      $("titleOverlay").classList.add("show"); buildTitle(); }
+    return;
+  }
+  if (k >= "1" && k <= "8") { playFromHand(+k - 1); return; }
+  if (k === "arrowright" || k === "arrowleft") {
+    e.preventDefault();
+    const n = G.you.hand.length; if (!n) return;
+    G.focusIdx = (G.focusIdx + (k === "arrowright" ? 1 : -1) + n) % n;
+    markFocus(); return;
+  }
+  if (k === "enter") {
+    e.preventDefault();
+    if (G.selected !== null) attackHero(); else playFromHand(G.focusIdx);
+    return;
+  }
+  if (k === "e" || k === " ") { e.preventDefault(); endYourTurn(); }
+  else if (k === "escape") { G.selected = null; render(); }
+  else if (k === "h") $("helpOverlay").classList.add("show");
+  else if (k === "m") toggleMute();
+  else if (k === "r") newGame();
+});
+function toggleMute() {
+  AudioFX.muted = !AudioFX.muted;
+  $("muteBtn").textContent = AudioFX.muted ? "Muted (M)" : "Sound (M)";
+  if (!AudioFX.muted) AudioFX.play();
+}
+$("endTurnBtn").addEventListener("click", endYourTurn);
+$("helpBtn").addEventListener("click", () => $("helpOverlay").classList.add("show"));
+$("helpCloseBtn").addEventListener("click", () => $("helpOverlay").classList.remove("show"));
+$("muteBtn").addEventListener("click", toggleMute);
+$("restartBtn").addEventListener("click", () => { if (G.phase !== "title") newGame(); });
+$("startBtn").addEventListener("click", newGame);
+$("rematchBtn").addEventListener("click", newGame);
+
+/* ---------------- ambience: string lights + drifting embers ---------- */
+function buildStringLights() {
+  const svg = $("stringlights");
+  const cols = ["#ffb347", "#ff7aa2", "#7fd0f2", "#a8e063", "#ffe066", "#b79ced"];
+  let out = "";
+  for (const [y0, sag, n, r] of [[-14, 64, 15, 7], [-30, 92, 11, 9]]) {
+    let pts = "";
+    for (let i = 0; i <= 40; i++) {
+      const x = (i / 40) * 1280;
+      const y = y0 + Math.sin((i / 40) * Math.PI) * sag;
+      pts += `${x},${y} `;
+    }
+    out += `<polyline points="${pts}" fill="none" stroke="rgba(20,16,40,.85)" stroke-width="2.5"/>`;
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n, x = t * 1280, y = y0 + Math.sin(t * Math.PI) * sag;
+      const c = cols[i % cols.length];
+      out += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 9}" stroke="rgba(20,16,40,.9)" stroke-width="2"/>
+        <ellipse cx="${x}" cy="${y + 9 + r}" rx="${r}" ry="${r * 1.22}" fill="${c}" opacity=".92"/>
+        <ellipse cx="${x}" cy="${y + 9 + r}" rx="${r * 2.1}" ry="${r * 2.4}" fill="${c}" opacity=".16"/>`;
+    }
+  }
+  svg.innerHTML = out;
+}
+function runEmbers() {
+  const cv = $("embers"), ctx = cv.getContext("2d");
+  let W, H; const resize = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+  resize(); addEventListener("resize", resize);
+  const motes = Array.from({ length: 70 }, () => ({
+    x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.1,
+    vy: .00016 + Math.random() * .0004, vx: (Math.random() - .5) * .00016,
+    hue: 28 + Math.random() * 26, ph: Math.random() * 6.28,
+  }));
+  (function frame(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (const m of motes) {
+      m.y -= m.vy; m.x += m.vx + Math.sin(t / 1600 + m.ph) * .00012;
+      if (m.y < -.02) { m.y = 1.02; m.x = Math.random(); }
+      const tw = .45 + .55 * Math.abs(Math.sin(t / 900 + m.ph));
+      ctx.beginPath();
+      ctx.arc(m.x * W, m.y * H, m.r, 0, 6.29);
+      ctx.fillStyle = `hsla(${m.hue},95%,68%,${.5 * tw})`;
+      ctx.shadowColor = `hsla(${m.hue},95%,62%,.9)`; ctx.shadowBlur = 9;
+      ctx.fill(); ctx.shadowBlur = 0;
+    }
+    requestAnimationFrame(frame);
+  })(0);
+}
+
+/* ---------------- deterministic screenshot scenes -------------------- */
+/* ?shot=title|battle|win|lose — staged mid-duel states for the       */
+/* hand-in screenshots; normal play never touches these.              */
+function stageBattle() {
+  seedRng(20261218);
+  newGame();
+  G.round = 5;
+  G.you.life = 17; G.foe.life = 14;
+  G.you.maxEnergy = 6; G.you.energy = 4;
+  G.foe.maxEnergy = 6; G.foe.energy = 0;
+  const put = (side, id, ready, hpDelta = 0, buff = 0) => {
+    const it = inst(id); it.ready = ready;
+    it.atk += buff; it.hp += hpDelta; it.maxHp += Math.max(0, hpDelta);
+    side.board.push(it); return it;
+  };
+  G.you.board = []; G.foe.board = [];
+  put(G.foe, "panda", true, -2);            // her Guard, wounded
+  put(G.foe, "flamedancer", true);
+  put(G.foe, "moonmoth", false);
+  const fox = put(G.you, "emberfox", true, 0, 1);   // resonated +1/+1
+  put(G.you, "riverturtle", true, -3);
+  put(G.you, "starjelly", true);
+  G.you.hand = ["fireworks", "gildeddragon", "tidekoi", "wishlantern", "nightcat"]
+    .map((id) => inst(id));
+  G.foe.hand = ["cinderimp", "wavecrash", "teadragon", "sparrow"].map((id) => inst(id));
+  G.you.deck = G.you.deck.slice(0, 13); G.foe.deck = G.foe.deck.slice(0, 12);
+  G.lastElement = "flame"; G.comboCount = 1;
+  G.stats = { played: 11, combos: 3, damageDealt: 10, spiritsLost: 2 };
+  G.selected = fox.uid;
+  G.focusIdx = 2;
+  banner(`Round 5 — <span class="hl">Ember Fox</span> is ready. Her <span class="hl">Lantern Panda</span> has Guard…`);
+  log("Resonance! Ember Fox refunds 1 energy and gains +1/+1.");
+  $("toast").classList.remove("show");
+  render();
+}
+function stageEnd(won) {
+  stageBattle();
+  G.phase = "over"; G.selected = null;
+  if (won) { G.foe.life = 0; G.you.life = 9; G.round = 8;
+             G.stats = { played: 17, combos: 5, damageDealt: 24, spiritsLost: 4 }; }
+  else { G.you.life = 0; G.foe.life = 11; G.round = 8;
+         G.stats = { played: 15, combos: 2, damageDealt: 13, spiritsLost: 7 }; }
+  render(); showEnd(won);
+}
+(function init() {
+  buildStringLights();
+  runEmbers();
+  buildTitle();
+  /* a quiet staged table behind the title panel */
+  seedRng(777);
+  G.you = makeSide("You", 24); G.foe = makeSide("Madame Ember", 24);
+  G.you.maxEnergy = G.you.energy = 3;
+  drawCards(G.you, 5, true); drawCards(G.foe, 5, true);
+  G.phase = "title";
+  banner("The festival duel begins…");
+  render();
+  const shot = new URLSearchParams(location.search).get("shot");
+  if (shot === "battle") stageBattle();
+  else if (shot === "win") stageEnd(true);
+  else if (shot === "lose") stageEnd(false);
+  else if (shot === "title") { /* title overlay already up */ }
+})();
+</script>
+</body>
+</html>
